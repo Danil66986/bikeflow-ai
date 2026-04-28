@@ -1,9 +1,5 @@
 import express from "express";
 import cors from "cors";
-import OpenAI from "openai";
-import dotenv from "dotenv";
-
-dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -11,65 +7,39 @@ const PORT = process.env.PORT || 3000;
 app.use(cors());
 app.use(express.json());
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
-
-// route test
 app.get("/", (req, res) => {
-  res.json({
-    message: "BikeFlow AI backend fonctionne 🚀",
-  });
+  res.json({ message: "BikeFlow IA gratuite fonctionne 🚀" });
 });
 
-// route IA
-app.post("/api/coach", async (req, res) => {
-  try {
-    const { message, profile, analysis, recommendation, history } = req.body;
+app.post("/api/coach", (req, res) => {
+  const { message, profile, analysis } = req.body;
+  const text = String(message || "").toLowerCase();
 
-    const systemPrompt = `
-Tu es un coach vélo expert (route, VTT XC, enduro).
-Tu aides l'utilisateur à progresser.
+  let reply = "Je te conseille une semaine simple : 1 endurance, 1 intensité courte, 1 technique, 1 sortie longue et 2 jours de récupération.";
 
-Règles :
-- Réponds en français
-- Sois motivant
-- Donne des conseils précis
-- Adapte toi au profil
-
-Profil :
-${JSON.stringify(profile)}
-
-Analyse :
-${JSON.stringify(analysis)}
-
-Recommandation :
-${recommendation}
-`;
-
-    const response = await openai.responses.create({
-      model: "gpt-4.1-mini",
-      input: [
-        { role: "system", content: systemPrompt },
-        ...(history || []).map((msg) => ({
-          role: msg.role === "user" ? "user" : "assistant",
-          content: msg.text,
-        })),
-        { role: "user", content: message },
-      ],
-    });
-
-    res.json({
-      reply: response.output_text,
-    });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({
-      reply: "Erreur serveur IA ❌",
-    });
+  if (text.includes("course") || text.includes("compétition")) {
+    reply = `Pour ta course en ${profile?.discipline || "vélo"}, fais 2 séances intensité, 1 technique, 1 sortie longue et garde du repos avant la course.`;
   }
+
+  if (text.includes("fatigue") || text.includes("repos")) {
+    reply = "Si tu es fatigué, fais repos ou sortie très légère 30-45 min. La récupération = progression.";
+  }
+
+  if (text.includes("enduro") || text.includes("vtt")) {
+    reply = "Travaille freinage, virages, trajectoires et relances. La technique fait gagner énormément en enduro.";
+  }
+
+  if (text.includes("plan")) {
+    reply = "Plan simple : lundi repos, mardi intensité, mercredi technique, jeudi endurance, vendredi repos, samedi long, dimanche récup.";
+  }
+
+  if (text.includes("poids")) {
+    reply = "Pour perdre du poids : endurance Z2, bonne alimentation et sommeil. Pas de restriction extrême.";
+  }
+
+  res.json({ reply });
 });
 
 app.listen(PORT, () => {
-  console.log("Serveur lancé sur port " + PORT);
+  console.log("BikeFlow IA gratuite lancée");
 });
